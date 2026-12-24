@@ -1,0 +1,37 @@
+services:
+  foundryvtt:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: foundryvtt-multi-version:local
+    container_name: foundryvtt
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:30000').catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 3m
+
+    # Optional: pin an installed version, e.g. FoundryVTT-Node-13.351.
+    # Omit this variable to select the newest installed version.
+    environment:
+      FOUNDRY_VERSION: ${FOUNDRY_VERSION:-}
+      FOUNDRY_DATA_DIR: /data/foundryvtt
+      FOUNDRY_ZIP_DIR: /host
+
+    ports:
+      - "30000:30000"
+
+    volumes:
+      # Foundry worlds, systems, modules, config and user data.
+      - ./data:/data/foundryvtt
+
+      # Drop Foundry ZIP archives here; this directory is read-only in the container.
+      - ./file:/host:ro
+
+      # Installed Foundry application versions.
+      - ./app:/opt/foundryvtt
+
+    # The container runs as UID/GID 1000. Bind mounts must be writable by it.
